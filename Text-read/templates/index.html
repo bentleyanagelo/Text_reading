@@ -1,0 +1,149 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Document Reader with Voice</title>
+    <style>
+      body {
+        font-family: Arial;
+        padding: 40px;
+        max-width: 900px;
+        margin: 0 auto;
+      }
+      .button-group {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 15px;
+      }
+      button {
+        padding: 10px 20px;
+        font-size: 14px;
+        cursor: pointer;
+        border: none;
+        border-radius: 4px;
+        background-color: #007bff;
+        color: white;
+        transition: background-color 0.3s;
+      }
+      button:hover {
+        background-color: #0056b3;
+      }
+      button:disabled {
+        background-color: #ccc;
+        cursor: not-allowed;
+      }
+      .error {
+        color: #d32f2f;
+        background-color: #ffebee;
+        padding: 10px;
+        border-radius: 4px;
+        margin-bottom: 15px;
+      }
+      .success {
+        color: #388e3c;
+        background-color: #e8f5e9;
+        padding: 10px;
+        border-radius: 4px;
+        margin-bottom: 15px;
+      }
+      textarea {
+        width: 100%;
+        height: 400px;
+        font-family: "Courier New", monospace;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 10px;
+        box-sizing: border-box;
+      }
+      .voice-status {
+        font-size: 12px;
+        color: #666;
+        margin-top: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>📄 Document Text Reader with Voice</h2>
+
+    {% if error %}
+    <div class="error">⚠️ <strong>Error:</strong> {{ error }}</div>
+    {% endif %} {% if success %}
+    <div class="success">✅ {{ success }}</div>
+    {% endif %}
+
+    <form method="POST" enctype="multipart/form-data">
+      <input type="file" name="file" required accept=".txt,.pdf,.docx" />
+      <button type="submit">Upload & Read</button>
+    </form>
+
+    <br />
+
+    {% if text %}
+    <div class="button-group">
+      <button onclick="readAloud()">🔊 Read Aloud</button>
+      <button onclick="stopReading()" id="stopBtn" disabled>⏹️ Stop</button>
+    </div>
+    <div class="voice-status" id="voiceStatus"></div>
+    <textarea id="textArea" readonly>{{ text }}</textarea>
+    {% else %}
+    <div class="button-group">
+      <button onclick="readAloud()" disabled>🔊 Read Aloud</button>
+      <button onclick="stopReading()" id="stopBtn" disabled>⏹️ Stop</button>
+    </div>
+    <textarea
+      id="textArea"
+      readonly
+      placeholder="Extracted text will appear here..."
+    ></textarea>
+    {% endif %}
+
+    <script>
+      let utterance = null;
+      const synth = window.speechSynthesis;
+
+      function readAloud() {
+        const textArea = document.getElementById("textArea");
+        const text = textArea.value.trim();
+
+        if (!text) {
+          alert("No text to read. Please upload a document first.");
+          return;
+        }
+
+        // Cancel any existing speech
+        synth.cancel();
+
+        utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1; // Speed: 0.5 to 2
+        utterance.pitch = 1; // 0.5 to 2
+        utterance.volume = 1; // 0 to 1
+
+        const voiceStatus = document.getElementById("voiceStatus");
+        const stopBtn = document.getElementById("stopBtn");
+
+        utterance.onstart = () => {
+          voiceStatus.textContent = "🎤 Reading... (browser-based voice)";
+          stopBtn.disabled = false;
+        };
+
+        utterance.onend = () => {
+          voiceStatus.textContent = "✓ Finished reading";
+          stopBtn.disabled = true;
+        };
+
+        utterance.onerror = (event) => {
+          voiceStatus.textContent = "❌ Error: " + event.error;
+          stopBtn.disabled = true;
+        };
+
+        synth.speak(utterance);
+      }
+
+      function stopReading() {
+        synth.cancel();
+        document.getElementById("voiceStatus").textContent =
+          "⏹️ Reading stopped";
+        document.getElementById("stopBtn").disabled = true;
+      }
+    </script>
+  </body>
+</html>
